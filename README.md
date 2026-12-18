@@ -51,6 +51,15 @@ unless you add `-p:IncludeNativeLibrariesForSelfExtract=true`.
 `EnableWindowsTargeting` is set in the csproj so the project also compiles on a non-Windows
 build agent. It has no effect on a Windows build and none at run time.
 
+### Getting a build from GitHub
+
+Every push to `main` is built by GitHub Actions (`.github/workflows/build.yml`) into the
+framework-dependent package above. Open the repository's **Actions** tab, pick the latest
+**Build** run, and download `FleetConsole-build-<date>-<commit>` from **Artifacts** at the bottom
+of the run page. Unzip it and run `FleetConsole.exe`; the PC needs the .NET 10 Desktop Runtime.
+Changes that only touch `.md` files do not trigger a build. **Run workflow** on the same page
+builds on demand. Artifacts are kept for 30 days; older commits can be rebuilt the same way.
+
 ---
 
 ## Architecture
