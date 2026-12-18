@@ -1,9 +1,13 @@
 name: Build
 
 # Builds the framework-dependent package (the one that needs the .NET 10 Desktop Runtime on the
-# target PC) on every push to main, and on demand from the Actions tab. The result is an artifact
-# on the run: open the run, download "FleetConsole-build-<date>-<commit>", unzip, run
-# FleetConsole.exe. Artifacts are kept for 30 days.
+# target PC) on every push to main, and on demand from the Actions tab. Two places to get it:
+#
+#   * The "latest" release: one stable link that needs no GitHub sign-in once the repository is
+#     public (a private repository asks you to sign in):
+#       https://github.com/MadMooneyham/FleetManager/releases/download/latest/FleetConsole-build.zip
+#   * An artifact on the run, one per commit, kept 30 days. Artifacts ALWAYS need a GitHub sign-in,
+#     public repository or not, which is why the release exists.
 on:
   push:
     branches: [main]
@@ -11,9 +15,15 @@ on:
       - '**.md'
   workflow_dispatch:
 
+# Replacing the "latest" release is delete-then-create; two runs doing that at once could collide,
+# so runs queue instead of cancelling each other.
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
+
+# contents: write is only for creating the release with the built-in token.
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -43,6 +53,7 @@ jobs:
         shell: pwsh
         run: |
           $sha = '${{ github.sha }}'.Substring(0, 7)
+          "sha=$sha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "value=FleetConsole-build-$(Get-Date -Format yyyyMMdd)-$sha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       # The artifact is zipped by GitHub itself, so uploading the folder (not a zip of it) gives one
@@ -53,3 +64,22 @@ jobs:
           path: publish/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Zip for the release
+        shell: pwsh
+        run: Compress-Archive -Path publish/* -DestinationPath FleetConsole-build.zip
+
+      # One release, always called "latest", moved to this commit each time. The asset name never
+      # changes, so the download link above never changes.
+      - name: Update the "latest" release
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $sha = '${{ steps.name.outputs.sha }}'
+          gh release view latest *> $null
+          if ($LASTEXITCODE -eq 0) { gh release delete latest --cleanup-tag --yes; if ($LASTEXITCODE -ne 0) { throw 'Could not remove the previous latest release.' } }
+          $notes = "Built from commit $sha on $(Get-Date -Format 'yyyy-MM-dd HH:mm') UTC. Framework-dependent: the PC needs the .NET 10 Desktop Runtime. Unzip and run FleetConsole.exe."
+          gh release create latest FleetConsole-build.zip --target '${{ github.sha }}' --title "Latest build ($sha)" --notes $notes
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the latest release.' }

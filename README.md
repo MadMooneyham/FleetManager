@@ -54,11 +54,19 @@ build agent. It has no effect on a Windows build and none at run time.
 ### Getting a build from GitHub
 
 Every push to `main` is built by GitHub Actions (`.github/workflows/build.yml`) into the
-framework-dependent package above. Open the repository's **Actions** tab, pick the latest
-**Build** run, and download `FleetConsole-build-<date>-<commit>` from **Artifacts** at the bottom
-of the run page. Unzip it and run `FleetConsole.exe`; the PC needs the .NET 10 Desktop Runtime.
-Changes that only touch `.md` files do not trigger a build. **Run workflow** on the same page
-builds on demand. Artifacts are kept for 30 days; older commits can be rebuilt the same way.
+framework-dependent package above. Unzip it and run `FleetConsole.exe`; the PC needs the .NET 10
+Desktop Runtime. Two places to get it:
+
+- **The latest release**, one fixed link that needs no GitHub sign-in once the repository is public
+  (while it is private you are asked to sign in):
+  `https://github.com/MadMooneyham/FleetManager/releases/download/latest/FleetConsole-build.zip`.
+  The release is replaced on every build, and its description says which commit it came from.
+- **An artifact on the run**: the **Actions** tab, the **Build** run, **Artifacts** at the bottom
+  (`FleetConsole-build-<date>-<commit>`, kept 30 days, one per commit). GitHub makes you sign in to
+  download these even when the repository is public, which is why the release exists.
+
+Changes that only touch `.md` files do not trigger a build. **Run workflow** on the Actions page
+builds on demand.
 
 ---
 
