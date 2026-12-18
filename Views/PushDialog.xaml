@@ -1,0 +1,34 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FleetConsole.Views.PushDialog"
+        Width="660" SizeToContent="Height" WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize" ShowInTaskbar="False" FontFamily="Segoe UI" FontSize="12" Title="Push files and run">
+  <StackPanel Margin="14">
+    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,0,0,10"
+               Text="Files go over the admin share (\\name\C$), falling back to WinRM if 445 is shut. The command runs on the target with the working directory set to the destination, non-interactively — installers need their silent switches. For a repeatable, multi-step install, use Deploy package... instead."/>
+    <TextBlock Text="Files and folders to copy (one path per line). A folder is copied whole, keeping its structure:"/>
+    <TextBox x:Name="FilesBox" Height="96" Margin="0,4,0,0" AcceptsReturn="True" TextWrapping="NoWrap"
+             VerticalScrollBarVisibility="Auto" FontFamily="Consolas" Padding="4"/>
+    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+      <Button Content="Add files..." Click="Browse_Click"/>
+      <Button Content="Add folder..." Click="BrowseFolder_Click"/>
+    </StackPanel>
+    <TextBlock Text="Destination folder on each machine:" Margin="0,12,0,4"/>
+    <TextBox x:Name="DestBox" Padding="4"/>
+    <TextBlock Text="Command to run afterwards (optional):" Margin="0,12,0,4"/>
+    <TextBox x:Name="CmdBox" Height="62" AcceptsReturn="True" TextWrapping="NoWrap"
+             VerticalScrollBarVisibility="Auto" FontFamily="Consolas" Padding="4"/>
+    <TextBlock Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"
+               Text="e.g.   .\setup.exe /quiet /norestart      or      msiexec /i app.msi /qn /norestart"/>
+    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+      <TextBlock Text="Give up after" VerticalAlignment="Center"/>
+      <TextBox x:Name="TimeoutBox" Width="48" Margin="6,0" Padding="4" VerticalContentAlignment="Center"/>
+      <TextBlock Text="minutes" VerticalAlignment="Center"/>
+      <CheckBox x:Name="CleanBox" Content="Delete the pushed files and folders afterwards" Margin="26,0,0,0" VerticalAlignment="Center"/>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+      <Button Content="Push" Width="92" IsDefault="True" Click="Ok_Click"/>
+      <Button Content="Cancel" Width="92" IsCancel="True"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -1,0 +1,49 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FleetConsole.Views.DellUpdateDialog"
+        Width="600" SizeToContent="Height" WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize" ShowInTaskbar="False" FontFamily="Segoe UI" FontSize="12"
+        Title="Dell Command | Update">
+  <StackPanel Margin="14">
+    <TextBlock x:Name="HeaderText" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>
+    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,0,0,10"
+               Text="Runs each machine's own Dell Command | Update (dcu-cli.exe), from whichever of its two install locations is present. Machines that are not Dells, or do not have it installed, are reported and left alone."/>
+
+    <StackPanel Orientation="Horizontal">
+      <RadioButton x:Name="ScanOnlyRadio" GroupName="Mode" Content="Scan only: report what would be installed" Margin="0,0,18,0"/>
+      <RadioButton x:Name="InstallRadio" GroupName="Mode" Content="Scan and install" FontWeight="SemiBold" Checked="Mode_Changed" Unchecked="Mode_Changed"/>
+    </StackPanel>
+
+    <Grid Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <StackPanel>
+        <TextBlock Text="Update types" FontWeight="SemiBold" Margin="0,0,0,4"/>
+        <StackPanel x:Name="TypesPanel"/>
+      </StackPanel>
+      <StackPanel Grid.Column="1">
+        <TextBlock Text="Severities" FontWeight="SemiBold" Margin="0,0,0,4"/>
+        <StackPanel x:Name="SeverityPanel"/>
+      </StackPanel>
+    </Grid>
+
+    <StackPanel x:Name="InstallPanel" Margin="0,12,0,0">
+      <CheckBox x:Name="ForceBox" Content="Install even during calls (Dell's -forceupdate; otherwise it pauses while a conference call is active)"/>
+      <CheckBox x:Name="RestartBox" Margin="0,8,0,0"
+                Content="Then restart machines that need it, wait for them to come back, and rescan"/>
+      <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="22,2,0,0"
+                 Text="The restart is this app's own: BitLocker is suspended for one restart and checked before restarting, and a machine where that fails is left running. Countdown and message are the restart dialog's defaults (Settings > General)."/>
+      <Border Background="{StaticResource WarnBg}" Padding="8" Margin="0,10,0,0">
+        <TextBlock TextWrapping="Wrap"
+                   Text="BIOS updates: Dell Command | Update suspends BitLocker for them itself, and Dell's guide says the machine then restarts on its own to finish the BIOS update, whatever is chosen here. A machine that drops off mid-install is reported as that, not as a failure. Users should save their work."/>
+      </Border>
+    </StackPanel>
+
+    <TextBlock x:Name="ErrorText" Foreground="{StaticResource ErrorFg}" Margin="0,8,0,0" Visibility="Collapsed"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+      <Button x:Name="OkButton" Content="Continue" Width="92" IsDefault="True" Click="Ok_Click"/>
+      <Button Content="Cancel" Width="92" IsCancel="True"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

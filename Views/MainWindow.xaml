@@ -1,0 +1,568 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FleetConsole.Views.MainWindow"
+        Title="Mad Mooney's Magic Management Console TM" Height="900" Width="1500" MinHeight="560" MinWidth="1040"
+        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="12">
+
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="B2V"/>
+
+    <!-- Group header: collapsible, with a live count. At 250 machines this is the difference
+         between a usable list and a wall of rows. -->
+    <Style x:Key="GroupHeaderStyle" TargetType="GroupItem">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="GroupItem">
+            <Expander IsExpanded="True" Background="{StaticResource PanelBg}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+              <Expander.Header>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                  <TextBlock Text="{Binding ItemCount, StringFormat=' ({0})'}" Foreground="{StaticResource Muted}"/>
+                </StackPanel>
+              </Expander.Header>
+              <ItemsPresenter/>
+            </Expander>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- One at-a-glance counter. Clickable, because a number you cannot act on is decoration. -->
+    <Style x:Key="StatTile" TargetType="Button">
+      <Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="Padding" Value="12,5"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Background" Value="{StaticResource ControlBg}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+    </Style>
+  </Window.Resources>
+
+  <DockPanel>
+
+    <!-- ============================ menu bar ============================ -->
+    <!-- Grouped by what an item does, so where to look follows from what you want:
+           File      the app itself (settings, who it runs as, export, exit)
+           Machines  the list: adding, finding, editing, removing, warranty records
+           Scan      anything that only reads from machines
+           Connect   tools that open a window onto a machine
+           Manage    anything that changes a machine or interrupts its users
+           Deploy    installing software
+         The grid's right-click menu (BuildContextMenu) mirrors the parts that act on a selection. -->
+    <Menu DockPanel.Dock="Top">
+      <MenuItem Header="_File">
+        <MenuItem Header="{Binding CredentialText}" Command="{Binding CredentialCommand}"
+                  ToolTip="The account used for WinRM and SMB. Your own logged-on account unless you set another."/>
+        <MenuItem Header="_Settings..." Command="{Binding SettingsCommand}"/>
+        <Separator/>
+        <MenuItem Header="_Export list to CSV..." Command="{Binding ExportCommand}"
+                  ToolTip="Every column for the machines shown, including warranty and replacement score."/>
+        <Separator/>
+        <MenuItem Header="E_xit" Click="Exit_Click"/>
+      </MenuItem>
+
+      <MenuItem Header="_Machines">
+        <MenuItem Header="_Add machines..." FontWeight="SemiBold" Command="{Binding AddTargetsCommand}"/>
+        <MenuItem Header="_Import from file..." Command="{Binding ImportCommand}"
+                  ToolTip="Text or CSV: a plain list of names, or columns Name,Group,Note,MAC,Type."/>
+        <MenuItem Header="_Find on the network..." Command="{Binding DiscoveryCommand}"
+                  ToolTip="Scan subnets for hosts and add what is found."/>
+        <Separator/>
+        <MenuItem Header="Open _details..." Command="{Binding OpenAssetCommand}" InputGestureText="Enter"
+                  ToolTip="The selected machine's own window. Also on double-click."/>
+        <MenuItem Header="Edit _group / note..." Command="{Binding EditCommand}"/>
+        <MenuItem Header="_Copy names" Command="{Binding CopyNamesCommand}"/>
+        <MenuItem Header="_Remove from list..." Command="{Binding RemoveCommand}"/>
+        <Separator/>
+        <MenuItem Header="_Warranty">
+          <MenuItem Header="Enter by hand..." Command="{Binding EnterWarrantyCommand}"
+                    ToolTip="Ship and warranty end dates for one machine, any vendor."/>
+          <MenuItem Header="Export worksheet..." Command="{Binding WarrantyExportCommand}"
+                    ToolTip="A CSV of serials for the selected (or all shown) machines, to fill in from the vendor's support site."/>
+          <MenuItem Header="Import filled-in worksheet..." Command="{Binding WarrantyImportCommand}"
+                    ToolTip="Reads the dates back, matched by serial. Answers from Dell's API are never overwritten."/>
+        </MenuItem>
+      </MenuItem>
+
+      <MenuItem Header="_Scan">
+        <MenuItem Header="_Scan..." InputGestureText="Ctrl+F5" FontWeight="SemiBold" Command="{Binding ScanCommand}"
+                  ToolTip="Pick what to collect: quick check, inventory, software, updates, BitLocker, sessions, warranty."/>
+        <Separator/>
+        <MenuItem Header="_Quick check" InputGestureText="F5" Command="{Binding QuickCheckCommand}"
+                  ToolTip="Ping and the WinRM (or SSH) port. No WMI, no session, no admin rights."/>
+        <MenuItem Header="_Inventory" InputGestureText="Shift+F5" Command="{Binding InventoryCommand}"
+                  ToolTip="OS, hardware, disk, pending reboot, last update."/>
+      </MenuItem>
+
+      <MenuItem Header="_Connect">
+        <MenuItem Header="_Remote Desktop" Command="{Binding RdpCommand}"/>
+        <MenuItem Header="_PowerShell session" Command="{Binding PsSessionCommand}" ToolTip="SSH for a Linux machine."/>
+        <MenuItem Header="Open _C$ share" Command="{Binding ShareCommand}"/>
+        <Separator/>
+        <MenuItem Header="Computer _Management" Command="{Binding CompMgmtCommand}"/>
+        <MenuItem Header="_Services" Command="{Binding ServicesCommand}"/>
+        <MenuItem Header="_Event Viewer" Command="{Binding EventViewerCommand}"/>
+      </MenuItem>
+
+      <MenuItem Header="M_anage">
+        <MenuItem Header="Send _message..." Command="{Binding SendMessageCommand}"
+                  ToolTip="A popup for everyone signed in to the selected machines."/>
+        <MenuItem Header="Message machines with a reboot _due..." Command="{Binding MessageRebootDueCommand}"
+                  ToolTip="Everyone signed in to a machine whose last inventory shows a pending reboot."/>
+        <Separator/>
+        <MenuItem Header="_Restart..." Command="{Binding RestartCommand}" ToolTip="Now, after a countdown, or at a set time."/>
+        <MenuItem Header="Shut _down..." Command="{Binding ShutdownCommand}"/>
+        <MenuItem Header="_Cancel pending restart / shutdown" Command="{Binding AbortCommand}" ToolTip="shutdown.exe /a"/>
+        <MenuItem Header="_Wake on LAN" Command="{Binding WakeCommand}"/>
+        <Separator/>
+        <MenuItem Header="Dell Command | _Update..." Command="{Binding DellUpdateCommand}"
+                  ToolTip="Scan for Dell BIOS, firmware, driver and application updates with each machine's own Dell Command | Update, and optionally install them."/>
+        <MenuItem Header="_BitLocker">
+          <MenuItem Header="Suspend and restart..." Command="{Binding BitLockerSuspendCommand}"
+                    ToolTip="Suspend on the OS volume for N reboots, verify it took, then restart. A machine whose suspend fails is not restarted."/>
+          <MenuItem Header="Resume protection" Command="{Binding BitLockerResumeCommand}"/>
+        </MenuItem>
+        <Separator/>
+        <MenuItem Header="Run _script..." Click="RunScriptTab_Click"
+                  ToolTip="Opens the Run script tab: write or pick a script, then run it on the selected machines."/>
+      </MenuItem>
+
+      <MenuItem Header="_Deploy">
+        <MenuItem Header="_Deploy package..." FontWeight="SemiBold" Command="{Binding DeployCommand}"
+                  ToolTip="Multi-step installs with version detection, so already-current machines are skipped and installs that silently failed are caught."/>
+        <MenuItem Header="_Push files and run..." Command="{Binding PushCommand}"
+                  ToolTip="A one-off copy and command. For a repeatable install, make it a package."/>
+        <Separator/>
+        <MenuItem Header="Open packages _folder" Command="{Binding OpenPackagesFolderCommand}"/>
+      </MenuItem>
+    </Menu>
+    <!-- ============================ filters row ============================ -->
+    <ToolBarTray DockPanel.Dock="Top">
+      <ToolBar Band="0" BandIndex="0">
+        <Button Content="Scan..." FontWeight="SemiBold" Padding="12,4" Command="{Binding ScanCommand}"
+                ToolTip="Ctrl+F5. Choose what to collect from the selected machines (all shown, if none are selected)."/>
+        <Separator/>
+        <ToggleButton x:Name="ColumnsButton" Content="Columns ▾" Padding="9,4"
+                      ToolTip="Choose which columns the list shows."/>
+        <Popup IsOpen="{Binding IsChecked, ElementName=ColumnsButton, Mode=TwoWay}"
+               PlacementTarget="{Binding ElementName=ColumnsButton}" Placement="Bottom"
+               StaysOpen="False" AllowsTransparency="True">
+          <Border Background="{StaticResource PopupBg}" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="10">
+            <StackPanel MinWidth="230">
+              <TextBlock Text="Presets" FontWeight="SemiBold" Margin="0,0,0,4"/>
+              <ItemsControl ItemsSource="{Binding ColumnPresets}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Content="{Binding}" Margin="0,0,4,4" Padding="8,3"
+                            Command="{Binding DataContext.ColumnPresetCommand, RelativeSource={RelativeSource AncestorType=Popup}}"
+                            CommandParameter="{Binding}"/>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Separator Margin="0,6"/>
+              <TextBlock Text="Columns" FontWeight="SemiBold" Margin="0,0,0,4"/>
+              <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding ColumnChoices}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <CheckBox Content="{Binding Header}" IsChecked="{Binding IsVisible}"
+                                ToolTip="{Binding ToolTip}" Margin="0,2"/>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </StackPanel>
+          </Border>
+        </Popup>
+        <Separator/>
+        <CheckBox Content="Online only" VerticalAlignment="Center" Margin="4,0" IsChecked="{Binding OnlineOnly}"/>
+        <CheckBox Content="Auto heartbeat" VerticalAlignment="Center" Margin="10,0,0,0"
+                  IsChecked="{Binding AutoHeartbeat}"
+                  ToolTip="Re-check machines whose heartbeat has gone stale. Reachability only — never opens a WinRM session or touches WMI. Age and check interval are in Settings."/>
+        <TextBlock Text="Filter:" VerticalAlignment="Center" Margin="10,0,4,0"/>
+        <TextBox Width="180" VerticalContentAlignment="Center"
+                 Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                 ToolTip="Matches name, status, group, note, OS, user, IP, model or serial."/>
+      </ToolBar>
+    </ToolBarTray>
+
+    <!-- ============================ fleet at a glance ============================ -->
+    <Border DockPanel.Dock="Top" Background="{StaticResource PanelBg}" BorderBrush="{StaticResource Line}"
+            BorderThickness="0,0,0,1" Padding="12,8">
+      <StackPanel Orientation="Horizontal">
+        <Button Style="{StaticResource StatTile}" Command="{Binding FilterPresetCommand}" CommandParameter="Online">
+          <StackPanel>
+            <TextBlock Text="{Binding OnlineCount}" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource OkFg}"/>
+            <TextBlock Text="online" FontSize="11" Foreground="{StaticResource Muted}"/>
+          </StackPanel>
+        </Button>
+        <Button Style="{StaticResource StatTile}" Command="{Binding FilterPresetCommand}" CommandParameter="Reboot"
+                ToolTip="Machines with a pending reboot flag set.">
+          <StackPanel>
+            <TextBlock Text="{Binding RebootCount, Converter={StaticResource ZeroBlank}}" FontSize="17" FontWeight="SemiBold"/>
+            <TextBlock Text="reboot due" FontSize="11" Foreground="{StaticResource Muted}"/>
+          </StackPanel>
+        </Button>
+        <Button Style="{StaticResource StatTile}" Command="{Binding FilterPresetCommand}" CommandParameter="Updates"
+                ToolTip="Machines with updates waiting, from the last scan.">
+          <StackPanel>
+            <TextBlock Text="{Binding UpdatesDueCount, Converter={StaticResource ZeroBlank}}" FontSize="17" FontWeight="SemiBold"/>
+            <TextBlock Text="updates waiting" FontSize="11" Foreground="{StaticResource Muted}"/>
+          </StackPanel>
+        </Button>
+        <Button Style="{StaticResource StatTile}" Command="{Binding FilterPresetCommand}" CommandParameter="LowDisk"
+                ToolTip="Under 15% free on the system drive — the point where updates start failing.">
+          <StackPanel>
+            <TextBlock Text="{Binding LowDiskCount, Converter={StaticResource ZeroBlank}}" FontSize="17" FontWeight="SemiBold"/>
+            <TextBlock Text="low disk" FontSize="11" Foreground="{StaticResource Muted}"/>
+          </StackPanel>
+        </Button>
+        <Button Style="{StaticResource StatTile}" Command="{Binding FilterPresetCommand}" CommandParameter="Stale"
+                ToolTip="Never inventoried, or not for over a week. Stale data quietly misleading you is the main hazard of an on-demand scanner.">
+          <StackPanel>
+            <TextBlock Text="{Binding StaleCount, Converter={StaticResource ZeroBlank}}" FontSize="17" FontWeight="SemiBold"/>
+            <TextBlock Text="stale inventory" FontSize="11" Foreground="{StaticResource Muted}"/>
+          </StackPanel>
+        </Button>
+        <Button Style="{StaticResource StatTile}" Command="{Binding FilterPresetCommand}" CommandParameter="AppsBehind"
+                ToolTip="Machines with a product below the vendor's current version, from their last software scan.">
+          <StackPanel>
+            <TextBlock Text="{Binding AppsBehindCount, Converter={StaticResource ZeroBlank}}" FontSize="17" FontWeight="SemiBold"/>
+            <TextBlock Text="apps behind" FontSize="11" Foreground="{StaticResource Muted}"/>
+          </StackPanel>
+        </Button>
+        <Button Style="{StaticResource StatTile}" Command="{Binding FilterPresetCommand}" CommandParameter="Warranty"
+                ToolTip="Dell machines whose warranty has ended, from the last lookup. Machines never looked up are not counted.">
+          <StackPanel>
+            <TextBlock Text="{Binding OutOfWarrantyCount, Converter={StaticResource ZeroBlank}}" FontSize="17" FontWeight="SemiBold"/>
+            <TextBlock Text="out of warranty" FontSize="11" Foreground="{StaticResource Muted}"/>
+          </StackPanel>
+        </Button>
+
+        <Button Style="{StaticResource StatTile}" Command="{Binding FilterPresetCommand}" CommandParameter="All"
+                Visibility="{Binding HasQuickFilter, Converter={StaticResource B2V}}" Background="{StaticResource WarnBg}">
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="showing filtered" FontSize="11" FontWeight="SemiBold"/>
+            <TextBlock Text="click to clear" FontSize="11" Foreground="{StaticResource Muted}"/>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Border>
+
+    <!-- ============================ status bar ============================ -->
+    <StatusBar DockPanel.Dock="Bottom">
+      <StatusBarItem><TextBlock Text="{Binding StatusText}"/></StatusBarItem>
+      <StatusBarItem>
+        <ProgressBar Width="170" Height="13" Maximum="100" Value="{Binding Progress}"
+                     Visibility="{Binding IsBusy, Converter={StaticResource B2V}}"/>
+      </StatusBarItem>
+      <StatusBarItem>
+        <Button Content="Cancel all" Command="{Binding CancelCommand}" Padding="8,1" ToolTip="Cancels every running job. To cancel just one, select it in the Jobs tab and use Cancel this job."
+                Visibility="{Binding IsBusy, Converter={StaticResource B2V}}"/>
+      </StatusBarItem>
+      <!-- Work outside the job engine (the Dell lookup) reports here, since it has no Jobs-tab entry. -->
+      <StatusBarItem Visibility="{Binding HasSideStatus, Converter={StaticResource B2V}}">
+        <StackPanel Orientation="Horizontal">
+          <ProgressBar Width="90" Height="13" IsIndeterminate="True" Margin="0,0,8,0"/>
+          <TextBlock Text="{Binding SideStatus}"/>
+        </StackPanel>
+      </StatusBarItem>
+      <Separator/>
+      <StatusBarItem><TextBlock Text="{Binding CountText}" Foreground="{StaticResource Muted}"/></StatusBarItem>
+    </StatusBar>
+
+    <!-- ============================ body ============================ -->
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="3*" MinHeight="160"/>
+        <RowDefinition Height="6"/>
+        <RowDefinition Height="2*" MinHeight="120"/>
+      </Grid.RowDefinitions>
+
+      <!-- Columns are added in code from ColumnCatalog: a DataGridColumn is not in the visual
+           tree, so binding its Visibility to the view model silently does nothing. -->
+      <DataGrid x:Name="TargetGrid" Grid.Row="0"
+                ItemsSource="{Binding TargetsView}"
+                SelectedItem="{Binding SelectedTarget}"
+                SelectionMode="Extended"
+                SelectionChanged="Grid_SelectionChanged"
+                Sorting="Grid_Sorting"
+                MouseDoubleClick="Grid_MouseDoubleClick"
+                PreviewMouseRightButtonDown="Grid_RightButtonDown">
+        <DataGrid.GroupStyle>
+          <GroupStyle ContainerStyle="{StaticResource GroupHeaderStyle}"/>
+        </DataGrid.GroupStyle>
+        <DataGrid.RowStyle>
+          <Style TargetType="DataGridRow">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding StatusText}" Value="Offline">
+                <Setter Property="Background" Value="{StaticResource OfflineBg}"/>
+                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+              </DataTrigger>
+              <DataTrigger Binding="{Binding StatusText}" Value="No WinRM">
+                <Setter Property="Background" Value="{StaticResource WarnBg}"/>
+              </DataTrigger>
+              <DataTrigger Binding="{Binding StatusText}" Value="Error">
+                <Setter Property="Background" Value="{StaticResource ErrorBg}"/>
+              </DataTrigger>
+              <DataTrigger Binding="{Binding PendingReboot}" Value="True">
+                <Setter Property="FontWeight" Value="SemiBold"/>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </DataGrid.RowStyle>
+      </DataGrid>
+
+      <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" Background="{StaticResource Line}"/>
+
+      <!-- ============================ bottom tabs ============================ -->
+      <TabControl Grid.Row="2">
+
+        <TabItem Header="Applications">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="2*" MinWidth="280"/>
+              <ColumnDefinition Width="6"/>
+              <ColumnDefinition Width="*" MinWidth="240"/>
+            </Grid.ColumnDefinitions>
+
+            <DockPanel Grid.Column="0">
+              <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4">
+                <TextBlock Text="Product:" VerticalAlignment="Center" Margin="2,0,4,0"/>
+                <TextBox Width="180" VerticalContentAlignment="Center"
+                         Text="{Binding AppFilter, UpdateSourceTrigger=PropertyChanged, Delay=200}"/>
+                <CheckBox Content="Only products needing action" VerticalAlignment="Center" Margin="10,0,0,0"
+                          IsChecked="{Binding OnlyVersionSpread}"
+                          ToolTip="Versions differ across the fleet, or some machines are behind the vendor's current version. Turns a catalogue into a worklist."/>
+                <Button Content="Check latest versions" Margin="10,0,0,0" Command="{Binding CheckLatestCommand}"
+                        ToolTip="Ask the vendors' release feeds for the current version of Chrome, Edge, Firefox, VLC, Notepad++, 7-Zip, Zoom and Java 8."/>
+                <Button Content="Reload" Command="{Binding ReloadSoftwareCommand}"
+                        ToolTip="Re-read saved snapshots from disk."/>
+                <Button Content="Export" Command="{Binding ExportRollupCommand}"/>
+              </StackPanel>
+              <TextBlock DockPanel.Dock="Bottom" Text="{Binding VendorStatusText}" Margin="6,0,6,4"
+                         Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+              <TextBlock DockPanel.Dock="Bottom" Text="{Binding RollupSummary}" Margin="6,4,6,0"
+                         Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+              <DataGrid ItemsSource="{Binding AppRollups}" SelectedItem="{Binding SelectedRollup}"
+                        SelectionMode="Single">
+                <DataGrid.RowStyle>
+                  <Style TargetType="DataGridRow">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding HasSpread}" Value="True">
+                        <Setter Property="FontWeight" Value="SemiBold"/>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </DataGrid.RowStyle>
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="Product"   Binding="{Binding Name}"          Width="3*"/>
+                  <DataGridTextColumn Header="Publisher" Binding="{Binding Publisher}"     Width="*"/>
+                  <DataGridTextColumn Header="Newest here" Binding="{Binding NewestVersion}" Width="95"/>
+                  <DataGridTextColumn Header="Latest"    Binding="{Binding LatestText}"    Width="95"/>
+                  <DataGridTextColumn Header="Versions"  Binding="{Binding VersionSpread}" Width="62"/>
+                  <DataGridTextColumn Header="Machines"  Binding="{Binding MachineCount}"  Width="70"/>
+                  <DataGridTextColumn Header="Behind"    Binding="{Binding BehindCount}"   Width="60"/>
+                </DataGrid.Columns>
+              </DataGrid>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="{StaticResource Line}"/>
+
+            <DockPanel Grid.Column="2">
+              <TextBlock DockPanel.Dock="Top" Text="{Binding RollupHeading}" Margin="6,6,6,4"
+                         TextWrapping="Wrap" FontWeight="SemiBold"/>
+              <StackPanel DockPanel.Dock="Bottom" Margin="4">
+                <WrapPanel>
+                  <Button Content="Select machines behind" FontWeight="SemiBold" Command="{Binding SelectBehindCommand}"
+                          ToolTip="Select, in the list above, every machine not on the newest version. That is your patch target."/>
+                  <Button Content="Select this version" Command="{Binding SelectVersionCommand}"/>
+                  <Button Content="Select all with product" Command="{Binding SelectAllWithAppCommand}"/>
+                </WrapPanel>
+                <TextBox Text="{Binding RollupMachinesText, Mode=OneWay}" IsReadOnly="True" Height="46"
+                         Margin="2,6,2,0" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                         FontFamily="Consolas" FontSize="11"/>
+              </StackPanel>
+              <DataGrid ItemsSource="{Binding RollupVersions}" SelectedItem="{Binding SelectedRollupVersion}"
+                        SelectionMode="Single">
+                <DataGrid.RowStyle>
+                  <Style TargetType="DataGridRow">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding NeedsPatch}" Value="True">
+                        <Setter Property="Background" Value="{StaticResource WarnBg}"/>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </DataGrid.RowStyle>
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="Version"  Binding="{Binding VersionText}" Width="*"/>
+                  <DataGridTextColumn Header="Standing" Binding="{Binding Standing}"    Width="95"/>
+                  <DataGridTextColumn Header="Machines" Binding="{Binding Count}"       Width="70"/>
+                </DataGrid.Columns>
+              </DataGrid>
+            </DockPanel>
+          </Grid>
+        </TabItem>
+
+        <TabItem x:Name="JobsTab" Header="Jobs">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="260" MinWidth="180"/>
+              <ColumnDefinition Width="6"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <DockPanel Grid.Column="0">
+              <Button DockPanel.Dock="Bottom" Content="Export this job..." Margin="4"
+                      Command="{Binding ExportJobCommand}"/>
+              <Button DockPanel.Dock="Bottom" Content="Cancel this job" Margin="4,4,4,0"
+                      Command="{Binding CancelJobCommand}"
+                      ToolTip="Stops the selected job. Machines it has already finished stay as they are; a command already running on a target, or a restart already issued, cannot be recalled."/>
+              <ListBox ItemsSource="{Binding Jobs}" SelectedItem="{Binding SelectedJob}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel Margin="0,2">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                      <TextBlock FontSize="11" Foreground="{StaticResource Muted}">
+                        <Run Text="{Binding Summary, Mode=OneWay}"/> ·
+                        <Run Text="{Binding DurationText, Mode=OneWay}"/>
+                      </TextBlock>
+                      <ProgressBar Height="3" Maximum="100" Value="{Binding Percent, Mode=OneWay}"
+                                   Visibility="{Binding IsRunning, Converter={StaticResource B2V}}"/>
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="{StaticResource Line}"/>
+
+            <Grid Grid.Column="2">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="*" MinHeight="60"/>
+                <RowDefinition Height="5"/>
+                <RowDefinition Height="1.2*" MinHeight="60"/>
+                <RowDefinition Height="5"/>
+                <RowDefinition Height="*" MinHeight="60"/>
+              </Grid.RowDefinitions>
+
+              <!-- one row per target -->
+              <DataGrid Grid.Row="0" ItemsSource="{Binding SelectedJob.Lines}"
+                        SelectedItem="{Binding SelectedJobLine}" SelectionMode="Single">
+                <DataGrid.RowStyle>
+                  <Style TargetType="DataGridRow">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsProblem}" Value="True">
+                        <Setter Property="Background" Value="{StaticResource ErrorBg}"/>
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                        <Setter Property="FontWeight" Value="SemiBold"/>
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding IsQueued}" Value="True">
+                        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </DataGrid.RowStyle>
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="Computer" Binding="{Binding Computer}"         Width="120"/>
+                  <DataGridTextColumn Header="Outcome"  Binding="{Binding Outcome}"          Width="85"/>
+                  <DataGridTextColumn Header="Steps"    Binding="{Binding StepsText}"        Width="50"/>
+                  <DataGridTextColumn Header="Now / failed at" Binding="{Binding CurrentStepText}" Width="2*"/>
+                  <DataGridTextColumn Header="Exit"     Binding="{Binding ExitCodeText}"     Width="50"/>
+                  <DataGridTextColumn Header="Time"     Binding="{Binding DurationText}"     Width="70"/>
+                  <DataGridTextColumn Header="Output"   Binding="{Binding FirstLine}"        Width="2*"/>
+                </DataGrid.Columns>
+              </DataGrid>
+
+              <GridSplitter Grid.Row="1" Height="5" HorizontalAlignment="Stretch" Background="{StaticResource Line}"/>
+
+              <!-- the selected target's steps: what ran, when, how long, what it exited with -->
+              <DataGrid Grid.Row="2" ItemsSource="{Binding SelectedJobLine.Steps}"
+                        SelectedItem="{Binding SelectedStep}" SelectionMode="Single">
+                <DataGrid.RowStyle>
+                  <Style TargetType="DataGridRow">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding StateText}" Value="FAILED">
+                        <Setter Property="Background" Value="{StaticResource ErrorBg}"/>
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding StateText}" Value="Running">
+                        <Setter Property="Background" Value="{StaticResource WarnBg}"/>
+                        <Setter Property="FontWeight" Value="SemiBold"/>
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding StateText}" Value="Skipped">
+                        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding StateText}" Value="Pending">
+                        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </DataGrid.RowStyle>
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="#"        Binding="{Binding Number}"         Width="30"/>
+                  <DataGridTextColumn Header="Step"     Binding="{Binding Title}"          Width="2*"/>
+                  <DataGridTextColumn Header="State"    Binding="{Binding StateText}"      Width="70"/>
+                  <DataGridTextColumn Header="Started"  Binding="{Binding StartedText}"    Width="65"/>
+                  <DataGridTextColumn Header="Took"     Binding="{Binding DurationText}"   Width="70"/>
+                  <DataGridTextColumn Header="Exit"     Binding="{Binding ExitCodeText}"   Width="45"/>
+                  <DataGridTextColumn Header="Meaning"  Binding="{Binding ExitCodeMeaning}" Width="*"/>
+                  <DataGridTextColumn Header="What it said" Binding="{Binding DetailText}" Width="2*"/>
+                </DataGrid.Columns>
+              </DataGrid>
+
+              <GridSplitter Grid.Row="3" Height="5" HorizontalAlignment="Stretch" Background="{StaticResource Line}"/>
+
+              <!-- the picked step's full story, or the target's summary when no step is picked -->
+              <TextBox Grid.Row="4" Text="{Binding SelectedLineDetail, Mode=OneWay}" IsReadOnly="True"
+                       FontFamily="Consolas" TextWrapping="NoWrap"
+                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+            </Grid>
+          </Grid>
+        </TabItem>
+
+        <TabItem Header="Updates">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Margin="8,6" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
+                       Text="Filled in by Scan with 'Updates available' or 'Recently installed updates' ticked. Each machine's rows are replaced by its next scan; other machines' rows stay. Updates are reported, never installed: Windows refuses that from a remote session."/>
+            <DataGrid ItemsSource="{Binding Updates}">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Computer" Binding="{Binding Computer}" Width="130"/>
+                <DataGridTextColumn Header="Status"   Binding="{Binding Status}"   Width="95"/>
+                <DataGridTextColumn Header="KB"       Binding="{Binding Kb}"       Width="110"/>
+                <DataGridTextColumn Header="Title"    Binding="{Binding Title}"    Width="*"/>
+                <DataGridTextColumn Header="Severity" Binding="{Binding Severity}" Width="80"/>
+                <DataGridTextColumn Header="Date"     Binding="{Binding Date}"     Width="90"/>
+              </DataGrid.Columns>
+            </DataGrid>
+          </DockPanel>
+        </TabItem>
+
+        <TabItem x:Name="RunScriptTab" Header="Run script">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4">
+              <TextBlock Text="Saved:" VerticalAlignment="Center" Margin="2,0,4,0"/>
+              <ComboBox Width="210" ItemsSource="{Binding ScriptNames}" SelectedItem="{Binding SelectedScriptName}"/>
+              <Button Content="Save as..." Command="{Binding SaveScriptCommand}"/>
+              <Button Content="Delete" Command="{Binding DeleteScriptCommand}"/>
+              <Separator Margin="8,0"/>
+              <Button Content="Run on selected" FontWeight="SemiBold" Command="{Binding RunScriptCommand}"/>
+            </StackPanel>
+            <TextBox Text="{Binding ScriptText, UpdateSourceTrigger=PropertyChanged}"
+                     FontFamily="Consolas" FontSize="13" AcceptsReturn="True" AcceptsTab="True"
+                     TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+          </DockPanel>
+        </TabItem>
+
+        <TabItem Header="Activity">
+          <ListBox x:Name="LogList" ItemsSource="{Binding Log.Lines}" FontFamily="Consolas" FontSize="11"
+                   ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
+        </TabItem>
+      </TabControl>
+    </Grid>
+  </DockPanel>
+</Window>

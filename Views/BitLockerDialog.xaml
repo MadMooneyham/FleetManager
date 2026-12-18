@@ -1,0 +1,48 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FleetConsole.Views.BitLockerDialog"
+        Width="580" SizeToContent="Height" WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize" ShowInTaskbar="False" FontFamily="Segoe UI" FontSize="12"
+        Title="Suspend BitLocker and reboot">
+  <StackPanel Margin="14">
+    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,0,0,12"
+               Text="Suspends BitLocker on the OS volume only, verifies it actually took, then reboots. A machine where the suspend fails is reported and left running rather than rebooted. Protection resumes by itself once the reboots are used up."/>
+    <StackPanel Orientation="Horizontal">
+      <TextBlock Text="Stay suspended for" VerticalAlignment="Center"/>
+      <ComboBox x:Name="CountBox" Width="140" Margin="8,0" SelectionChanged="Count_Changed">
+        <ComboBoxItem Content="1 reboot"/>
+        <ComboBoxItem Content="2 reboots"/>
+        <ComboBoxItem Content="3 reboots"/>
+        <ComboBoxItem Content="5 reboots"/>
+        <ComboBoxItem Content="10 reboots"/>
+        <ComboBoxItem Content="Indefinitely"/>
+      </ComboBox>
+    </StackPanel>
+    <TextBlock x:Name="WarnText" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{StaticResource ErrorFg}" Visibility="Collapsed"
+               Text="Indefinite suspension leaves these machines effectively unencrypted until you resume them by hand. Use the BitLocker: resume action when you are done."/>
+    <CheckBox x:Name="SkipBox" Content="Skip the warning (reboot immediately, no countdown, no message)" Margin="0,14,0,0"
+              Checked="Skip_Changed" Unchecked="Skip_Changed"/>
+    <StackPanel x:Name="WarnPanel" Margin="0,8,0,0">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock Text="Reboot after" VerticalAlignment="Center"/>
+        <TextBox x:Name="DelayBox" Width="56" Margin="8,0" Padding="4" VerticalContentAlignment="Center"/>
+        <TextBlock Text="seconds" VerticalAlignment="Center"/>
+      </StackPanel>
+      <TextBlock Text="Message shown to logged-on users (blank uses the default)" Margin="0,10,0,4"/>
+      <TextBox x:Name="MessageText" Height="48" TextWrapping="Wrap" Padding="4" VerticalScrollBarVisibility="Auto" MaxLength="512"/>
+    </StackPanel>
+    <CheckBox x:Name="ForceBox" Content="Force applications closed without saving" Margin="0,14,0,0" IsChecked="True"/>
+    <TextBlock Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="22,2,0,0"
+               Text="Windows already implies this whenever the delay is above zero, so it only changes an immediate reboot."/>
+    <CheckBox x:Name="WaitBox" Content="Wait for each machine to come back, then re-read its BitLocker state and rescan it" Margin="0,14,0,0" IsChecked="True"/>
+    <StackPanel Orientation="Horizontal" Margin="22,4,0,0">
+      <TextBlock Text="Give up after" VerticalAlignment="Center"/>
+      <TextBox x:Name="WaitMinutesBox" Width="48" Margin="8,0" Padding="4" VerticalContentAlignment="Center" Text="15"/>
+      <TextBlock Text="minutes" VerticalAlignment="Center"/>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+      <Button Content="Continue" Width="92" IsDefault="True" Click="Ok_Click"/>
+      <Button Content="Cancel" Width="92" IsCancel="True"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

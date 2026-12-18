@@ -1,0 +1,166 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FleetConsole.Views.PackageEditorDialog"
+        Width="840" Height="640" MinWidth="700" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResize"
+        FontFamily="Segoe UI" FontSize="12" Title="Package">
+  <Grid Margin="14">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <!-- ============================ header ============================ -->
+    <Grid Grid.Row="0" Margin="0,0,0,10">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" MinWidth="110"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto" MinWidth="80"/>
+        <ColumnDefinition Width="120"/>
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition/>
+        <RowDefinition/>
+        <RowDefinition/>
+      </Grid.RowDefinitions>
+
+      <TextBlock Grid.Row="0" Grid.Column="0" Text="Folder name" VerticalAlignment="Center"/>
+      <TextBox x:Name="FolderNameBox" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="3" Padding="4" Margin="0,2"/>
+
+      <TextBlock Grid.Row="1" Grid.Column="0" Text="Display name" VerticalAlignment="Center"/>
+      <TextBox x:Name="NameBox" Grid.Row="1" Grid.Column="1" Padding="4" Margin="0,2,8,2"/>
+      <TextBlock Grid.Row="1" Grid.Column="2" Text="Version" VerticalAlignment="Center"/>
+      <TextBox x:Name="VersionBox" Grid.Row="1" Grid.Column="3" Padding="4" Margin="0,2"/>
+
+      <TextBlock Grid.Row="2" Grid.Column="0" Text="Description" VerticalAlignment="Top" Margin="0,6,0,0"/>
+      <TextBox x:Name="DescriptionBox" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Padding="4" Margin="0,2"
+               Height="42" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+    </Grid>
+
+    <!-- ============================ detection ============================ -->
+    <Expander Grid.Row="1" Header="Detection (optional)" IsExpanded="True" Margin="0,0,0,10">
+      <StackPanel Margin="0,8,0,0">
+        <CheckBox x:Name="DetectEnabledBox" Content="Skip targets already at or above a minimum version"
+                  Checked="DetectEnabledBox_Changed" Unchecked="DetectEnabledBox_Changed"/>
+        <StackPanel x:Name="DetectFieldsPanel" Margin="22,6,0,0">
+          <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,0,0,4"
+                     Text="PowerShell that runs on the target. Its output (the last line, trimmed) is read as the installed version — blank means not installed."/>
+          <TextBox x:Name="DetectCommandBox" Height="54" AcceptsReturn="True" TextWrapping="NoWrap"
+                   VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11" Padding="4"/>
+          <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+            <TextBlock Text="Minimum version" VerticalAlignment="Center"/>
+            <TextBox x:Name="MinVersionBox" Width="140" Margin="8,0,0,0" Padding="4" VerticalContentAlignment="Center"/>
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </Expander>
+
+    <!-- ============================ steps ============================ -->
+    <Grid Grid.Row="2">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="260"/>
+        <ColumnDefinition Width="8"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+
+      <DockPanel Grid.Column="0">
+        <TextBlock DockPanel.Dock="Top" Text="Steps, in order" FontWeight="SemiBold" Margin="0,0,0,4"/>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+          <StackPanel Orientation="Horizontal">
+            <ComboBox x:Name="NewStepTypeBox" Width="130"/>
+            <Button Content="Add step" Margin="6,0,0,0" Click="AddStep_Click"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+            <Button Content="▲" Width="30" Click="MoveUp_Click" ToolTip="Move up"/>
+            <Button Content="▼" Width="30" Margin="4,0,0,0" Click="MoveDown_Click" ToolTip="Move down"/>
+            <Button Content="Remove" Margin="10,0,0,0" Click="RemoveStep_Click"/>
+          </StackPanel>
+        </StackPanel>
+        <ListBox x:Name="StepsList" DisplayMemberPath="Summary" SelectionChanged="StepsList_SelectionChanged"/>
+      </DockPanel>
+
+      <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Stretch" Background="{StaticResource Line}"/>
+
+      <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="StepDetailPanel" Margin="8,0,0,0">
+          <TextBlock x:Name="NoStepText" Text="Select a step, or add one." Foreground="{StaticResource Muted}"/>
+
+          <StackPanel x:Name="StepTypePanel" Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="Type" VerticalAlignment="Center"/>
+            <ComboBox x:Name="StepTypeBox" Width="150" Margin="8,0,0,0" SelectionChanged="StepTypeBox_SelectionChanged"/>
+          </StackPanel>
+
+          <StackPanel x:Name="FilesPanel" Margin="0,0,0,10">
+            <TextBlock Text="Files and folders (copied from wherever you pick them into this package's own folder). A folder is pushed whole, keeping its structure." TextWrapping="Wrap"/>
+            <ListBox x:Name="FilesList" Height="90" Margin="0,4,0,4"/>
+            <StackPanel Orientation="Horizontal">
+              <Button Content="Add files..." Click="AddFile_Click"/>
+              <Button Content="Add folder..." Margin="8,0,0,0" Click="AddFolder_Click"/>
+              <Button Content="Remove from step" Margin="8,0,0,0" Click="RemoveFile_Click"
+                      ToolTip="Removes it from this step only — the copy stays in the package folder."/>
+            </StackPanel>
+          </StackPanel>
+
+          <StackPanel x:Name="CommandPanel" Margin="0,0,0,10">
+            <TextBlock TextWrapping="Wrap"
+                       Text="Command to run on the target. Its working directory is the working folder that Copy steps fill (C:\Temp\FleetConsole by default)."/>
+            <TextBox x:Name="StepCommandBox" Height="54" AcceptsReturn="True" TextWrapping="NoWrap"
+                     VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11" Padding="4" Margin="0,4,0,0"
+                     TextChanged="StepCommand_Changed"/>
+          </StackPanel>
+
+          <StackPanel x:Name="SuccessCodesPanel" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="Exit codes that mean success" VerticalAlignment="Center"/>
+              <TextBox x:Name="SuccessCodesBox" Width="150" Margin="8,0,0,0" Padding="4" VerticalContentAlignment="Center"
+                       TextChanged="SuccessCodes_Changed"/>
+            </StackPanel>
+            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,3,0,0"
+                       Text="Comma separated. Blank means 0 and 3010 (success, and success but a restart is needed). Any other exit code fails the step and stops the deployment; the code is recorded in the Jobs tab."/>
+          </StackPanel>
+
+          <StackPanel x:Name="RestartPanel" Margin="0,0,0,10">
+            <CheckBox x:Name="SkipWarningBox" Content="Skip the warning (restart immediately, no countdown, no message)"
+                      Checked="RestartOptions_Changed" Unchecked="RestartOptions_Changed"/>
+            <StackPanel x:Name="RestartWarnPanel" Margin="0,8,0,0">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Countdown" VerticalAlignment="Center"/>
+                <TextBox x:Name="DelayBox" Width="56" Margin="8,0" Padding="4" VerticalContentAlignment="Center"
+                         TextChanged="RestartOptions_TextChanged"/>
+                <TextBlock Text="seconds" VerticalAlignment="Center"/>
+              </StackPanel>
+              <TextBlock Text="Message shown to logged-on users (blank uses the default)" Margin="0,8,0,4"/>
+              <TextBox x:Name="RestartMessageBox" Height="48" TextWrapping="Wrap" Padding="4" MaxLength="512"
+                       VerticalScrollBarVisibility="Auto" TextChanged="RestartOptions_TextChanged"/>
+            </StackPanel>
+            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,6,0,0"
+                       Text="The deployment then waits for the machine to go down and come back before the next step runs."/>
+          </StackPanel>
+
+          <StackPanel x:Name="TimeoutPanel" Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock x:Name="TimeoutLabel" Text="Give up after" VerticalAlignment="Center"/>
+            <TextBox x:Name="StepTimeoutBox" Width="60" Margin="8,0,0,0" Padding="4" VerticalContentAlignment="Center"
+                     TextChanged="StepTimeout_Changed"/>
+            <TextBlock Text="seconds" VerticalAlignment="Center" Margin="6,0,0,0"/>
+          </StackPanel>
+
+          <TextBlock x:Name="CleanupNoteText" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
+                     Text="Removes, from the working folder on the target, everything the Copy steps before it copied — files, and folders with everything inside. Put it last. It also runs after a failed install so a half-finished one does not leave its payload behind (but not if the machine cannot be reached). It never removes the working folder itself."/>
+
+          <TextBlock x:Name="VerifyNoteText" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
+                     Text="Re-runs the detection command above and fails this step (and the deploy) if the target is still below the minimum version. Needs Detection to be enabled."/>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- ============================ buttons ============================ -->
+    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+      <Button x:Name="DeleteButton" Content="Delete package..." Click="Delete_Click"
+              HorizontalAlignment="Left" Margin="0,0,0,0"/>
+      <Button Content="Save" Width="92" FontWeight="SemiBold" IsDefault="True" Margin="24,0,0,0" Click="Save_Click"/>
+      <Button Content="Cancel" Width="92" IsCancel="True"/>
+    </StackPanel>
+  </Grid>
+</Window>

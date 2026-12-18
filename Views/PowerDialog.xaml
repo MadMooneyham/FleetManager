@@ -1,0 +1,67 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FleetConsole.Views.PowerDialog"
+        Width="600" SizeToContent="Height" WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize" ShowInTaskbar="False" FontFamily="Segoe UI" FontSize="12"
+        Title="Restart">
+  <StackPanel Margin="14">
+    <TextBlock x:Name="Intro" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+    <CheckBox x:Name="SkipBox" Content="Skip the warning (act immediately, no countdown, no message)"
+              Checked="Skip_Changed" Unchecked="Skip_Changed"/>
+    <TextBlock x:Name="SkipNote" Foreground="{StaticResource ErrorFg}" TextWrapping="Wrap" Margin="22,2,0,0" Visibility="Collapsed"
+               Text="Anyone logged on gets no notice at all. Unsaved work is lost."/>
+
+    <CheckBox x:Name="AskBox" Margin="0,8,0,0" Checked="Ask_Changed" Unchecked="Ask_Changed"
+              Content="Let people at the machine cancel it (ask them first)"/>
+    <TextBlock x:Name="AskNote" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="22,2,0,0" Visibility="Collapsed"
+               Text="Everyone signed in gets a Yes / No prompt (Yes = go now, No = cancel; the default button is No). The number below is how long they have to answer, from 30 seconds to an hour. Yes, or no answer, goes ahead. If anyone says No, that machine is left alone and the job says who cancelled. Nobody signed in: it goes ahead at once."/>
+
+    <StackPanel x:Name="WarnPanel" Margin="0,12,0,0">
+      <StackPanel Orientation="Horizontal">
+        <RadioButton x:Name="CountdownRadio" GroupName="When" IsChecked="True" VerticalAlignment="Center" Checked="When_Changed"
+                     Content="Countdown"/>
+        <TextBox x:Name="DelayBox" Width="56" Margin="8,0" Padding="4" VerticalContentAlignment="Center"/>
+        <TextBlock Text="seconds" VerticalAlignment="Center"/>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+        <RadioButton x:Name="AtRadio" GroupName="When" VerticalAlignment="Center" Checked="When_Changed" Content="At"/>
+        <DatePicker x:Name="AtDateBox" Width="130" Margin="8,0,6,0"/>
+        <TextBox x:Name="AtTimeBox" Width="56" Padding="4" VerticalContentAlignment="Center" Text="22:00"
+                 ToolTip="24-hour time, your local time (HH:mm)"/>
+        <TextBlock Text="your local time" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+      </StackPanel>
+      <StackPanel x:Name="AtPanel" Margin="22,4,0,0" Visibility="Collapsed">
+        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}"
+                   Text="Windows holds the restart itself; this app does not need to stay open. Cancel pending shutdown undoes it. If someone restarts the machine before then, the scheduled restart is gone too, which is usually the point."/>
+        <CheckBox x:Name="MessageNowBox" IsChecked="True" Margin="0,6,0,0"
+                  Content="Also show the message below as a popup now (Windows' own warning may only appear near the time)"/>
+      </StackPanel>
+      <TextBlock Text="Message shown to logged-on users (blank uses the default)" Margin="0,10,0,4"/>
+      <TextBox x:Name="MessageText" Height="56" TextWrapping="Wrap" AcceptsReturn="False" Padding="4"
+               VerticalScrollBarVisibility="Auto" MaxLength="512"/>
+      <TextBlock x:Name="DefaultText" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+    </StackPanel>
+
+    <CheckBox x:Name="ForceBox" Content="Force applications closed without saving" Margin="0,12,0,0" IsChecked="True"/>
+
+    <StackPanel x:Name="WaitPanel" Margin="0,12,0,0">
+      <CheckBox x:Name="WaitBox" IsChecked="True"
+                Content="Wait for each machine to come back, then rescan it"/>
+      <StackPanel Orientation="Horizontal" Margin="22,4,0,0">
+        <TextBlock Text="Give up after" VerticalAlignment="Center"/>
+        <TextBox x:Name="WaitMinutesBox" Width="48" Margin="8,0" Padding="4" VerticalContentAlignment="Center"/>
+        <TextBlock Text="minutes" VerticalAlignment="Center"/>
+      </StackPanel>
+      <TextBlock Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="22,4,0,0"
+                 Text="Other jobs can run meanwhile, but anything else aimed at a machine being restarted queues until it is back or has timed out. Cancel stops the waiting; it does not stop a restart that has already been issued."/>
+    </StackPanel>
+    <TextBlock x:Name="NoWaitNote" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed"
+               Text="A restart at a set time is not waited on: holding each machine for hours would block every other job on it. Use Quick check or Inventory afterwards."/>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+      <Button x:Name="OkButton" Content="Continue" Width="92" IsDefault="True" Click="Ok_Click"/>
+      <Button Content="Cancel" Width="92" IsCancel="True"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

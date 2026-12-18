@@ -1,0 +1,44 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FleetConsole.Views.UninstallReviewDialog"
+        Width="760" MaxHeight="720" SizeToContent="Height" WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResizeWithGrip" ShowInTaskbar="False" FontFamily="Segoe UI" FontSize="12"
+        Title="Review uninstall commands">
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="B2V"/>
+  </Window.Resources>
+  <DockPanel Margin="14">
+    <TextBlock x:Name="HeaderText" DockPanel.Dock="Top" FontWeight="SemiBold" Margin="0,0,0,4"/>
+    <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,0,0,10"
+               Text="These are the exact commands each machine will run, read fresh from its registry with the usual fixes applied. Edit any of them; what you see here is what runs, with no further changes. Clear a command to skip that product. Edited commands are recorded in the job and the activity log."/>
+
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button Content="Uninstall" Width="92" IsDefault="True" Click="Ok_Click"/>
+      <Button Content="Cancel" Width="92" IsCancel="True"/>
+    </StackPanel>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <ItemsControl x:Name="Rows">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+              <StackPanel>
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Text="edited" Foreground="{StaticResource WarnFg}" FontWeight="SemiBold"
+                             Visibility="{Binding IsEdited, Converter={StaticResource B2V}}"/>
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                </DockPanel>
+                <TextBlock Text="{Binding Notes}" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,2,0,0"
+                           Visibility="{Binding HasNotes, Converter={StaticResource B2V}}"/>
+                <TextBox Text="{Binding Command, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" Padding="4"
+                         Margin="0,4,0,0" TextWrapping="Wrap" AcceptsReturn="False"/>
+                <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" Foreground="{StaticResource ErrorFg}" Margin="0,3,0,0"
+                           Visibility="{Binding HasWarning, Converter={StaticResource B2V}}"/>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

@@ -1,0 +1,13 @@
+# build output
+bin/
+obj/
+publish/
+Release/
+Debug/
+.vs/
+
+# packaged builds (these are what gets shared for testing, not source)
+*.zip
+
+# per-user
+*.user

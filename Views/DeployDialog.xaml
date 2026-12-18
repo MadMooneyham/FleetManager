@@ -1,0 +1,55 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FleetConsole.Views.DeployDialog"
+        Width="720" Height="480" WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI" FontSize="12" Title="Deploy package">
+  <Grid Margin="14">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+      <Button Content="New package..." FontWeight="SemiBold" Click="NewPackage_Click"/>
+      <Button Content="Edit..." Margin="8,0,0,0" Click="EditPackage_Click"/>
+      <Button Content="Open packages folder" Margin="8,0,0,0" Click="OpenFolder_Click"/>
+      <Button Content="Refresh" Margin="8,0,0,0" Click="Refresh_Click"/>
+      <TextBlock x:Name="FolderText" VerticalAlignment="Center" Margin="14,0,0,0"
+                 Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+    </StackPanel>
+
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="220"/>
+        <ColumnDefinition Width="8"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+
+      <ListBox x:Name="PackageList" Grid.Column="0" DisplayMemberPath="ListLabel"
+               SelectionChanged="PackageList_SelectionChanged"/>
+
+      <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Stretch" Background="{StaticResource Line}"/>
+
+      <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="DetailPanel" Margin="8,0,0,0">
+          <TextBlock x:Name="NameText" FontSize="16" FontWeight="SemiBold"/>
+          <TextBlock x:Name="VersionText" Foreground="{StaticResource Muted}" Margin="0,2,0,8"/>
+          <TextBlock x:Name="DescriptionText" TextWrapping="Wrap" Margin="0,0,0,10"/>
+          <TextBlock Text="Detection" FontWeight="SemiBold"/>
+          <TextBlock x:Name="DetectText" TextWrapping="Wrap" Margin="0,2,0,10"/>
+          <TextBlock Text="Steps" FontWeight="SemiBold"/>
+          <TextBlock x:Name="StepsText" TextWrapping="Wrap" FontFamily="Consolas" FontSize="11" Margin="0,2,0,0"/>
+          <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="{StaticResource ErrorFg}" Margin="0,8,0,0"/>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+      <TextBlock x:Name="TargetHint" VerticalAlignment="Center" Margin="0,0,14,0" Foreground="{StaticResource Muted}"/>
+      <Button Content="Check applicability" Width="140" Click="CheckApplicability_Click"/>
+      <Button Content="Deploy..." Width="92" FontWeight="SemiBold" IsDefault="True" Click="Deploy_Click"/>
+      <Button Content="Cancel" Width="92" IsCancel="True"/>
+    </StackPanel>
+  </Grid>
+</Window>

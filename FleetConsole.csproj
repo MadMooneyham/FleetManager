@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>FleetConsole</AssemblyName>
+    <RootNamespace>FleetConsole</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>2.0.0</Version>
+    <Product>Mad Mooney's Magic Management Console TM</Product>
+    <Description>Administration console for a list of Windows computers.</Description>
+
+    <!-- Lets the project compile on a non-Windows build agent. It has no effect on a
+         Windows build and no effect at run time; it only permits restore of the Windows
+         Desktop reference assemblies off-Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <WarningsAsErrors>nullable</WarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Hosted PowerShell: used for the script runner, BitLocker, Windows Update and the
+         post-copy command of a file push. Everything it runs executes on the TARGET, so the
+         modules those scripts need (BitLocker, the WUA COM API) have to exist there, not here. -->
+    <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.5.11" />
+    <!-- Native CIM: used for reachability and inventory, which is the hot path. -->
+    <PackageReference Include="Microsoft.Management.Infrastructure" Version="3.0.0" />
+  </ItemGroup>
+
+</Project>
